@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ book.titre }} — My Book Store</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <header class="top-header">
+        <a href="/" class="brand-logo" style="text-decoration: none;">
+            <span class="logo-icon">📖</span>
+            <h1>My <span>Book Store</span></h1>
+        </a>
+    </header>
+
+    <main class="detail-container">
+        <nav class="breadcrumb">
+            <a href="/">All Books</a> <span>/</span> <span>{{ book.titre }}</span>
+        </nav>
+
+        <div class="detail-card">
+            <div class="detail-image">
+                <img
+                    src="{{ book.image }}"
+                    alt="{{ book.titre }}"
+                    onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                >
+                <div class="cover-fallback" style="display: none;">
+                    <span>{{ book.titre }}</span>
+                </div>
+            </div>
+
+            <div class="detail-info">
+                <h2 class="detail-title">{{ book.titre }}</h2>
+                <p class="detail-meta">by <strong>{{ book.auteur }}</strong> · {{ book.language }} · <span class="detail-cat">{{ book.category }}</span></p>
+
+                <p class="detail-description">{{ book.description }}</p>
+
+                <div class="detail-price">{{ book.prix }}</div>
+
+                <div class="detail-actions">
+                    <div class="qty-box">
+                        <button type="button" onclick="changeQty(-1)">−</button>
+                        <input type="text" id="qtyInput" value="1" readonly>
+                        <button type="button" onclick="changeQty(1)">+</button>
+                    </div>
+                    <button type="button" class="detail-cart-btn" onclick="alert('Added ' + document.getElementById('qtyInput').value + 'x {{ book.titre | replace("'", "\\'") }} to basket!')">
+                        🛒 Add to Basket
+                    </button>
+                </div>
+
+                <button type="button" class="detail-fav-btn" id="favBtn" onclick="toggleDetailFav()">
+                    ♡ Add to Wishlist
+                </button>
+
+                <div class="detail-shipping">
+                    <p><strong>Free Shipping</strong> on orders over <strong>50 €</strong>.</p>
+                    <p>Estimated delivery: 2–4 business days.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function changeQty(delta) {
+            const input = document.getElementById("qtyInput");
+            let val = parseInt(input.value, 10) + delta;
+            if (val < 1) val = 1;
+            input.value = val;
+        }
+
+        function toggleDetailFav() {
+            const btn = document.getElementById("favBtn");
+            if (btn.classList.contains("active")) {
+                btn.classList.remove("active");
+                btn.textContent = "♡ Add to Wishlist";
+            } else {
+                btn.classList.add("active");
+                btn.textContent = "♥ Added to Wishlist";
+            }
+        }
+    </script>
+
+</body>
+</html>

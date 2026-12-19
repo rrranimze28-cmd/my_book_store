@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register — My Book Store</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,600&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <header class="top-header">
+      <a href="/" class="brand-logo" style="text-decoration: none">
+        <span class="logo-icon">📖</span>
+        <h1>My <span>Book Store</span></h1>
+      </a>
+    </header>
+
+    <main class="auth-container">
+      <div class="auth-card">
+        <h2>Create Account</h2>
+
+        {% with messages = get_flashed_messages() %} {% if messages %}
+        <div class="auth-alert">{{ messages[0] }}</div>
+        {% endif %} {% endwith %}
+
+        <form method="POST" action="/register">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input
+              type="text"
+              id="username"
+              name="username"
+              required
+              placeholder="Enter your username"
+            />
+          </div>
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              required
+              placeholder="name@example.com"
+            />
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              required
+              placeholder="Create a password"
+            />
+          </div>
+          <button type="submit" class="confirm-order-btn">Register</button>
+        </form>
+
+        <p class="auth-switch">
+          Already have an account? <a href="/login">Log in</a>
+        </p>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Checkout — My Book Store</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,600&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <header class="top-header">
+      <a href="/" class="brand-logo" style="text-decoration: none">
+        <span class="logo-icon">📖</span>
+        <h1>My <span>Book Store</span></h1>
+      </a>
+    </header>
+
+    <main class="checkout-container">
+      <nav class="breadcrumb">
+        <a href="/">← Back to Store</a> <span>/</span> <span>Checkout</span>
+      </nav>
+
+      <div class="checkout-grid">
+        <!-- Formulaire: Coordonnées & Paiement avec Validation -->
+        <div class="checkout-form-card">
+          <h2>Shipping & Payment Details</h2>
+
+          <div id="formError" class="auth-alert" style="display: none"></div>
+
+          <form id="checkoutForm" novalidate onsubmit="submitOrder(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="firstName">First Name *</label>
+                <input
+                  type="text"
+                  id="firstName"
+                  required
+                  minlength="2"
+                  placeholder="e.g. Emma"
+                />
+              </div>
+              <div class="form-group">
+                <label for="lastName">Last Name *</label>
+                <input
+                  type="text"
+                  id="lastName"
+                  required
+                  minlength="2"
+                  placeholder="e.g. Smith"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="address">Full Address *</label>
+              <input
+                type="text"
+                id="address"
+                required
+                minlength="5"
+                placeholder="Street, City, Postal Code"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="phone">Phone Number *</label>
+              <input
+                type="tel"
+                id="phone"
+                required
+                placeholder="+33 ... / +44 ... / +39 ..."
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="paymentMethod">Payment Method</label>
+              <select id="paymentMethod" onchange="togglePaymentFields()">
+                <option value="card">Credit / Debit Card</option>
+                <option value="iban">Bank Transfer (IBAN)</option>
+              </select>
+            </div>
+
+            <div id="cardFields">
+              <div class="form-group">
+                <label for="cardNumber">Card Number * (16 digits)</label>
+                <input
+                  type="text"
+                  id="cardNumber"
+                  placeholder="1234 5678 9012 3456"
+                  maxlength="19"
+                  inputmode="numeric"
+                />
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="expiry">Expiry Date * (MM/YY)</label>
+                  <input
+                    type="text"
+                    id="expiry"
+                    placeholder="MM/YY"
+                    maxlength="5"
+                    inputmode="numeric"
+                  />
+                </div>
+                <div class="form-group">
+                  <label for="cvv">CVV * (3-4 digits)</label>
+                  <input
+                    type="text"
+                    id="cvv"
+                    placeholder="123"
+                    maxlength="4"
+                    inputmode="numeric"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div id="ibanFields" style="display: none">
+              <div class="form-group">
+                <label for="iban">IBAN Number *</label>
+                <input
+                  type="text"
+                  id="iban"
+                  placeholder="IT60 X054 2811 1010 0000 0123 456"
+                  maxlength="34"
+                />
+              </div>
+            </div>
+
+            <button type="submit" class="confirm-order-btn">
+              Confirm Order
+            </button>
+          </form>
+
+          <div id="orderSuccess" class="order-success" style="display: none">
+            <h3>✅ Order Confirmed!</h3>
+            <p>
+              Thank you, <strong id="confirmName"></strong>! Your books will be
+              delivered to <strong id="confirmAddress"></strong>.
+            </p>
+            <p class="success-total">
+              Total Paid: <strong id="confirmTotal"></strong>
+            </p>
+            <a href="/" class="back-home-btn">Return to Store</a>
+          </div>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="checkout-summary-card">
+          <h3>Order Summary</h3>
+          <ul id="summaryList" class="sidebar-list"></ul>
+          <div class="cart-total" style="margin-top: 16px; font-size: 1.15rem">
+            Total: <strong id="summaryTotal">0 €</strong>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const savedCart = JSON.parse(
+        localStorage.getItem("bookstore_cart") || "[]"
+      );
+      const summaryList = document.getElementById("summaryList");
+      let total = 0;
+
+      if (savedCart.length === 0) {
+        summaryList.innerHTML =
+          '<li class="empty-msg">Your basket is empty.</li>';
+      } else {
+        savedCart.forEach((item) => {
+          total += item.num;
+          const li = document.createElement("li");
+          li.className = "sidebar-item";
+          li.innerHTML = `<span>${item.title}</span><span class="item-price">${item.price}</span>`;
+          summaryList.appendChild(li);
+        });
+      }
+      document.getElementById("summaryTotal").textContent = total + " €";
+
+      // Auto-format Card Number (adds spaces every 4 digits)
+      document
+        .getElementById("cardNumber")
+        .addEventListener("input", function (e) {
+          let digits = e.target.value.replace(/\D/g, "").slice(0, 16);
+          e.target.value = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+        });
+
+      // Auto-format Expiry Date (MM/YY)
+      document.getElementById("expiry").addEventListener("input", function (e) {
+        let digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+        if (digits.length >= 3) {
+          e.target.value = digits.slice(0, 2) + "/" + digits.slice(2);
+        } else {
+          e.target.value = digits;
+        }
+      });
+
+      // Allow only digits in CVV
+      document.getElementById("cvv").addEventListener("input", function (e) {
+        e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4);
+      });
+
+      function togglePaymentFields() {
+        const method = document.getElementById("paymentMethod").value;
+        document.getElementById("cardFields").style.display =
+          method === "card" ? "block" : "none";
+        document.getElementById("ibanFields").style.display =
+          method === "iban" ? "block" : "none";
+        hideError();
+      }
+
+      function showError(msg) {
+        const errorBox = document.getElementById("formError");
+        errorBox.textContent = msg;
+        errorBox.style.display = "block";
+        errorBox.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+
+      function hideError() {
+        const errorBox = document.getElementById("formError");
+        errorBox.style.display = "none";
+        errorBox.textContent = "";
+      }
+
+      function submitOrder(e) {
+        e.preventDefault();
+        hideError();
+
+        if (savedCart.length === 0) {
+          showError(
+            "Your basket is empty! Please add a book before placing an order."
+          );
+          return;
+        }
+
+        const first = document.getElementById("firstName").value.trim();
+        const last = document.getElementById("lastName").value.trim();
+        const addr = document.getElementById("address").value.trim();
+        const phone = document.getElementById("phone").value.trim();
+        const method = document.getElementById("paymentMethod").value;
+
+        // Name validation: letters only (supports accents), min 2 chars
+        const nameRegex = /^[A-Za-zÀ-ÿ\s'-]{2,}$/;
+        if (!nameRegex.test(first)) {
+          showError(
+            "Please enter a valid First Name (at least 2 letters, no numbers)."
+          );
+          return;
+        }
+        if (!nameRegex.test(last)) {
+          showError(
+            "Please enter a valid Last Name (at least 2 letters, no numbers)."
+          );
+          return;
+        }
+
+        // Address validation
+        if (addr.length < 5) {
+          showError(
+            "Please enter a complete shipping address (at least 5 characters)."
+          );
+          return;
+        }
+
+        // Phone validation: digits, spaces, +, -, at least 8 digits
+        const phoneDigits = phone.replace(/\D/g, "");
+        if (!/^[+\d\s\-()]+$/.test(phone) || phoneDigits.length < 8) {
+          showError("Please enter a valid phone number (at least 8 digits).");
+          return;
+        }
+
+        // Payment validation
+        if (method === "card") {
+          const cardDigits = document
+            .getElementById("cardNumber")
+            .value.replace(/\D/g, "");
+          const expiry = document.getElementById("expiry").value.trim();
+          const cvv = document.getElementById("cvv").value.trim();
+
+          if (cardDigits.length !== 16) {
+            showError("Card number must contain exactly 16 digits.");
+            return;
+          }
+          if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(expiry)) {
+            showError("Expiry date must be in MM/YY format (e.g. 08/28).");
+            return;
+          }
+          if (!/^\d{3,4}$/.test(cvv)) {
+            showError("CVV must be 3 or 4 digits.");
+            return;
+          }
+        } else {
+          const iban = document
+            .getElementById("iban")
+            .value.replace(/\s+/g, "")
+            .toUpperCase();
+          if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(iban)) {
+            showError(
+              "Please enter a valid IBAN (e.g. IT60X0542811101000000123456)."
+            );
+            return;
+          }
+        }
+
+        // If all validations pass:
+        document.getElementById("confirmName").textContent = first + " " + last;
+        document.getElementById("confirmAddress").textContent = addr;
+        document.getElementById("confirmTotal").textContent = total + " €";
+
+        document.getElementById("checkoutForm").style.display = "none";
+        document.getElementById("orderSuccess").style.display = "block";
+        localStorage.removeItem("bookstore_cart");
+      }
+    </script>
+  </body>
+</html>
